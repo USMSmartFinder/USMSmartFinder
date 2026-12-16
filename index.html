@@ -1,0 +1,57 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="An interactive campus guide that helps the USM community discover and locate essential facilities and amenities through a searchable campus map.">
+<title>USM Smart Finder</title><link rel="stylesheet" href="style.css"></head>
+<body>
+<div class="hero"><div class="wrap">
+  <div>
+    <h1>Find it before your break ends.</h1>
+    <p>USM Smart Finder puts water dispensers, toilets, prayer rooms and vending machines on one searchable campus map. Not just a map, make it interactive.</p>
+    <a class="btn gold" href="map.html">Open the map</a><a class="btn ghost" href="background.html">Why we made this</a>
+  </div>
+  <svg class="minimap" viewBox="0 0 400 320" role="img" aria-label="Illustration of a campus map with four facility pins">
+    <rect width="400" height="320" fill="#dbe6f7"/>
+    <path d="M0 200 Q120 150 230 190 T400 140" stroke="#fff" stroke-width="18" fill="none"/>
+    <path d="M140 0 L170 320" stroke="#fff" stroke-width="14" fill="none"/><path d="M0 60 L400 90" stroke="#fff" stroke-width="10" fill="none"/>
+    <g fill="#b9cbea"><rect x="20" y="95" width="90" height="60" rx="6"/><rect x="190" y="30" width="80" height="45" rx="6"/><rect x="285" y="105" width="90" height="55" rx="6"/><rect x="200" y="225" width="100" height="62" rx="6"/><rect x="30" y="235" width="80" height="55" rx="6"/></g>
+    <g font-size="18" text-anchor="middle">
+      <g transform="translate(70,120)"><circle r="19" fill="#1e88e5" stroke="#fff" stroke-width="3"/><text y="6">💧</text></g>
+      <g transform="translate(230,60)"><circle r="19" fill="#6d4c9f" stroke="#fff" stroke-width="3"/><text y="6">🚻</text></g>
+      <g transform="translate(330,135)"><circle r="19" fill="#2e8b57" stroke="#fff" stroke-width="3"/><text y="6">🕌</text></g>
+      <g transform="translate(250,255)"><circle r="19" fill="#e8710a" stroke="#fff" stroke-width="3"/><text y="6">🥤</text></g></g>
+    <circle cx="150" cy="215" r="9" fill="#1d3f8a" stroke="#fff" stroke-width="4"/><text x="166" y="219" font-size="13" font-weight="700" fill="#14213d">You</text>
+  </svg>
+</div></div>
+
+<section class="white"><div class="wrap split">
+  <div><h2>A 15-minute break is not long.</h2><p>USM's campus is large and many buildings look alike. A first-year student with a water bottle and a short gap should not have to guess which way to walk.</p></div>
+  <ol class="steps">
+    <li><b>Search</b>Type "water" or pick a category. You can also search by building name.</li>
+    <li><b>See</b>Pins show what is nearby, with the building, floor and status in each pop-up.</li>
+    <li><b>Go</b>Tap "Find nearest to me" or open walking directions.</li>
+  </ol>
+</div></section>
+
+<section><div class="wrap">
+  <h2 class="sec">What you can find</h2><p class="sub">Tap a tile to learn what each marker means.</p>
+  <div class="tiles">
+    <a class="tile" href="markers.html" style="--c:var(--water)"><span class="ic">💧</span><div><h3>Water dispensers</h3><p>Refill between classes.</p></div></a>
+    <a class="tile" href="markers.html" style="--c:var(--toilet)"><span class="ic">🚻</span><div><h3>Toilets</h3><p>Know which building has one.</p></div></a>
+    <a class="tile" href="markers.html" style="--c:var(--prayer)"><span class="ic">🕌</span><div><h3>Prayer rooms</h3><p>Surau and prayer spaces.</p></div></a>
+    <a class="tile" href="markers.html" style="--c:var(--vending)"><span class="ic">🥤</span><div><h3>Vending machines</h3><p>Drinks and snacks nearby.</p></div></a>
+  </div>
+</div></section>
+
+<section class="tint"><div class="wrap">
+  <h2 class="sec">Made for everyone on campus</h2><p class="sub">Whether it is your first week or your fourth year.</p>
+  <div class="cards">
+    <div><h3>Students</h3><p>Locate facilities quickly between classes and activities.</p></div>
+    <div><h3>Staff</h3><p>Find nearby facilities and amenities without asking around.</p></div>
+    <div><h3>Visitors and newcomers</h3><p>Navigate unfamiliar areas and reach essential services.</p></div>
+  </div>
+</div></section>
+
+<section><div class="wrap"><div class="band">
+  <div><h2>Ready to find what you need?</h2><p>The map is free to use and works on your phone.</p></div>
+  <a class="btn" href="map.html">Open the map</a>
+</div></div></section>
+<script src="site.js"></script></body></html>

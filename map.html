@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Campus Map · USM Smart Finder</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="style.css">
+<style>
+  body{display:flex;flex-direction:column;height:100vh;overflow:hidden}
+  .app{flex:1;min-height:0;display:grid;grid-template-columns:360px 1fr}
+  aside{display:flex;flex-direction:column;border-right:1px solid var(--line);background:#fff;min-height:0}
+  .controls{padding:12px 18px;border-bottom:1px solid var(--line)}
+  .controls label{margin:0 0 6px}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+  .chip{border:1.5px solid var(--c);color:var(--c);background:#fff;padding:5px 10px;border-radius:99px;font-size:.82rem;cursor:pointer;font-weight:600}
+  .chip[aria-pressed=true]{background:var(--c);color:#fff}
+  .row{display:flex;gap:8px;margin-top:10px}
+  .mbtn{flex:1;padding:8px;border:1px solid var(--brand);background:#fff;color:var(--brand);border-radius:6px;cursor:pointer;font-weight:600;font-size:.85rem}
+  .mbtn:hover{background:var(--brand);color:#fff}
+  #count{padding:8px 18px;font-size:.8rem;color:#55627a}
+  #list{list-style:none;margin:0;padding:0;overflow:auto;flex:1}
+  #list li{padding:10px 18px;border-top:1px solid var(--line);cursor:pointer;display:flex;gap:10px;align-items:flex-start}
+  #list li:hover,#list li:focus{background:#eef3fb;outline:none}
+  .dot{width:12px;height:12px;border-radius:50%;margin-top:5px;flex:none;background:var(--c)}
+  #list b{display:block;font-size:.95rem}
+  #list small{color:#55627a}
+  .empty{padding:18px;color:#55627a}
+  #map{height:100%;width:100%;isolation:isolate}
+  .mpin{width:30px;height:30px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:var(--c);border:2px solid #fff;box-shadow:0 2px 5px rgba(0,0,0,.4);display:grid;place-items:center}
+  .mpin span{transform:rotate(45deg);font-size:15px}
+  .popup h3{margin:4px 0;font-size:1rem}
+  .popup p{margin:2px 0;font-size:.85rem}
+  .ptag{display:inline-block;padding:1px 8px;border-radius:99px;font-size:.75rem;font-weight:700;color:#fff;background:var(--c)}
+  .popup a{color:var(--brand);font-weight:600;font-size:.82rem}
+  @media(max-width:760px){.app{grid-template-columns:1fr;grid-template-rows:48vh 1fr}aside{order:2;border-right:0;border-top:1px solid var(--line)}#map{order:1}}
+</style>
+</head>
+<body data-nofooter>
+<div class="app">
+<aside>
+  <div class="controls">
+    <label for="q">Search facilities</label>
+    <input id="q" type="search" placeholder="e.g. water, Library, surau…" autocomplete="off">
+    <div class="chips" id="chips"></div>
+    <div class="row">
+      <button class="mbtn" id="locate">Find nearest to me</button>
+      <button class="mbtn" id="reset">Reset</button>
+    </div>
+  </div>
+  <div id="count" aria-live="polite"></div>
+  <ul id="list"></ul>
+</aside>
+<div id="map" role="application" aria-label="USM campus map"></div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+/* ============================================================
+   1. DATA. Edit this array to add or fix facilities.
+   NOTE: coordinates are PLACEHOLDERS near USM Main Campus.
+   Replace with real ones: right-click a spot in Google Maps and
+   click the coordinates to copy them (format: lat, lng).
+   ============================================================ */
+const CATEGORIES = {
+  water:   { label: "Water dispensers", icon: "💧", color: "#1e88e5" },
+  toilet:  { label: "Toilets",          icon: "🚻", color: "#6d4c9f" },
+  prayer:  { label: "Prayer rooms",     icon: "🕌", color: "#2e8b57" },
+  vending: { label: "Vending machines", icon: "🥤", color: "#e8710a" }
+};
+const FACILITIES = [
+  { id: 1, cat: "water",   name: "Water dispenser", building: "Hamzah Sendut Library",   detail: "Ground floor, near entrance", status: "Available", lat: 5.3573, lng: 100.3033 },
+  { id: 2, cat: "water",   name: "Water dispenser", building: "Dewan Tuanku Syed Putra", detail: "Lobby, left of main doors",   status: "Available", lat: 5.3567, lng: 100.3012 },
+  { id: 3, cat: "toilet",  name: "Toilets",         building: "Hamzah Sendut Library",   detail: "Each floor, east wing",       status: "Available", lat: 5.3575, lng: 100.3036 },
+  { id: 4, cat: "toilet",  name: "Toilets",         building: "Dewan Tuanku Syed Putra", detail: "Ground floor, back corridor", status: "Available", lat: 5.3565, lng: 100.3010 },
+  { id: 5, cat: "prayer",  name: "Surau",           building: "Student Centre",          detail: "Level 1",                     status: "Open 7am–10pm", lat: 5.3560, lng: 100.3020 },
+  { id: 6, cat: "prayer",  name: "Prayer room",     building: "Hamzah Sendut Library",   detail: "Level 2",                     status: "Open 8am–9pm",  lat: 5.3571, lng: 100.3030 },
+  { id: 7, cat: "vending", name: "Drink vending machine", building: "Student Centre",    detail: "Beside the cafeteria",        status: "Working", lat: 5.3558, lng: 100.3023 },
+  { id: 8, cat: "vending", name: "Snack vending machine", building: "School of Computer Sciences", detail: "Ground floor lobby", status: "Working", lat: 5.3553, lng: 100.3005 }
+];
+
+/* 2. MAP SETUP */
+const USM_CENTER = [5.3560, 100.3020];
+const map = L.map("map", { center: USM_CENTER, zoom: 16, minZoom: 14, maxZoom: 19 });
+L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+  maxZoom: 19,
+  attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+}).addTo(map);
+
+/* 3. MARKERS */
+function makeIcon(cat) {
+  const c = CATEGORIES[cat];
+  return L.divIcon({ className: "", html: `<div class="mpin" style="--c:${c.color}"><span>${c.icon}</span></div>`,
+    iconSize: [30, 30], iconAnchor: [15, 30], popupAnchor: [0, -28] });
+}
+function popupHTML(f) {
+  const c = CATEGORIES[f.cat];
+  const gmaps = `https://www.google.com/maps/dir/?api=1&destination=${f.lat},${f.lng}&travelmode=walking`;
+  const report = `contact.html?facility=${encodeURIComponent(f.building + " - " + f.name)}`;
+  return `<div class="popup" style="--c:${c.color}">
+    <span class="ptag">${c.label}</span><h3>${f.name}</h3>
+    <p><b>Building:</b> ${f.building}</p><p><b>Location:</b> ${f.detail}</p><p><b>Status:</b> ${f.status}</p>
+    ${f.distance != null ? `<p><b>Distance:</b> ${Math.round(f.distance)} m away</p>` : ""}
+    <p><a href="${gmaps}" target="_blank" rel="noopener">Walking directions</a> &nbsp;|&nbsp; <a href="${report}">Report a problem</a></p></div>`;
+}
+const markerLayer = L.layerGroup().addTo(map);
+const markers = new Map();
+FACILITIES.forEach(f => {
+  const m = L.marker([f.lat, f.lng], { icon: makeIcon(f.cat), title: `${f.name} – ${f.building}` });
+  m.bindPopup(() => popupHTML(f));
+  markers.set(f.id, m);
+});
+
+/* 4. SEARCH + FILTER */
+const state = { query: "", cats: new Set(Object.keys(CATEGORIES)), userPos: null };
+const $q = document.getElementById("q"), $chips = document.getElementById("chips"),
+      $list = document.getElementById("list"), $count = document.getElementById("count");
+
+Object.entries(CATEGORIES).forEach(([key, c]) => {
+  const b = document.createElement("button");
+  b.className = "chip"; b.style.setProperty("--c", c.color);
+  b.setAttribute("aria-pressed", "true"); b.textContent = `${c.icon} ${c.label}`;
+  b.onclick = () => {
+    state.cats.has(key) ? state.cats.delete(key) : state.cats.add(key);
+    b.setAttribute("aria-pressed", state.cats.has(key)); render(true);
+  };
+  $chips.appendChild(b);
+});
+$q.addEventListener("input", () => { state.query = $q.value.trim().toLowerCase(); render(true); });
+
+function matches(f) {
+  if (!state.cats.has(f.cat)) return false;
+  if (!state.query) return true;
+  const hay = `${f.name} ${f.building} ${f.detail} ${CATEGORIES[f.cat].label}`.toLowerCase();
+  return state.query.split(/\s+/).every(w => hay.includes(w));
+}
+function render(fit) {
+  markerLayer.clearLayers();
+  let results = FACILITIES.filter(matches);
+  if (state.userPos) results.sort((a, b) => a.distance - b.distance);
+  results.forEach(f => markerLayer.addLayer(markers.get(f.id)));
+  $count.textContent = `${results.length} location${results.length === 1 ? "" : "s"} found` + (state.userPos ? " · sorted by distance" : "");
+  $list.innerHTML = results.length ? "" : `<li class="empty">No matches. Try a different word or turn on more categories.</li>`;
+  results.forEach(f => {
+    const li = document.createElement("li");
+    li.tabIndex = 0; li.style.setProperty("--c", CATEGORIES[f.cat].color);
+    li.innerHTML = `<span class="dot"></span><div><b>${f.name}</b><small>${f.building} · ${f.detail}${f.distance != null ? ` · ${Math.round(f.distance)} m` : ""}</small></div>`;
+    const open = () => { map.flyTo([f.lat, f.lng], 18, { duration: .6 }); markers.get(f.id).openPopup(); };
+    li.onclick = open; li.onkeydown = e => { if (e.key === "Enter") open(); };
+    $list.appendChild(li);
+  });
+  if (fit && results.length) map.fitBounds(L.latLngBounds(results.map(f => [f.lat, f.lng])).pad(0.3), { maxZoom: 18 });
+}
+
+/* 5. NEAREST TO ME */
+let youMarker = null;
+document.getElementById("locate").onclick = () => {
+  if (!navigator.geolocation) return alert("Your browser does not support location.");
+  navigator.geolocation.getCurrentPosition(pos => {
+    const here = L.latLng(pos.coords.latitude, pos.coords.longitude);
+    state.userPos = here;
+    FACILITIES.forEach(f => f.distance = here.distanceTo([f.lat, f.lng]));
+    if (youMarker) youMarker.remove();
+    youMarker = L.circleMarker(here, { radius: 8, color: "#fff", weight: 3, fillColor: "#1d3f8a", fillOpacity: 1 }).addTo(map).bindTooltip("You are here");
+    render(false);
+    const nearest = FACILITIES.filter(matches).sort((a, b) => a.distance - b.distance)[0];
+    if (nearest) { map.fitBounds(L.latLngBounds([here, [nearest.lat, nearest.lng]]).pad(0.4)); markers.get(nearest.id).openPopup(); }
+  }, () => alert("Could not get your location. Please allow location access."), { enableHighAccuracy: true, timeout: 10000 });
+};
+document.getElementById("reset").onclick = () => {
+  state.query = ""; $q.value = ""; state.cats = new Set(Object.keys(CATEGORIES)); state.userPos = null;
+  FACILITIES.forEach(f => delete f.distance);
+  if (youMarker) { youMarker.remove(); youMarker = null; }
+  $chips.querySelectorAll(".chip").forEach(c => c.setAttribute("aria-pressed", "true"));
+  map.closePopup(); render(false); map.setView(USM_CENTER, 16);
+};
+
+/* 6. START */
+const initQ = new URLSearchParams(location.search).get("q");
+if (initQ) { $q.value = initQ; state.query = initQ.toLowerCase(); }
+render(true);
+</script>
+<script src="site.js"></script>
+</body>
+</html>
